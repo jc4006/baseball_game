@@ -11,6 +11,10 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <title>⚾ 숫자 야구</title>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
   <style>
     :root {
       --bg: #0f0f23;
@@ -22,6 +26,7 @@
       --ball: #f59e0b;
       --out: #6b7280;
       --danger: #ef4444;
+      --gold: #fbbf24;
       --text: #f0f0ff;
       --text2: #a0a0c0;
       --text3: #606080;
@@ -44,228 +49,158 @@
       padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
     }
 
-    /* Header */
-    .header {
-      width: 100%;
-      max-width: 480px;
-      padding: 20px 20px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .header-title {
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-    }
+    .header { width: 100%; max-width: 480px; padding: 20px 20px 10px; display: flex; align-items: center; justify-content: space-between; }
+    .header-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
     .header-title span { font-size: 26px; }
-    .attempt-badge {
-      font-size: 13px;
-      color: var(--text2);
-      background: var(--surface);
-      padding: 5px 12px;
-      border-radius: 20px;
-      border: 1px solid var(--surface2);
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--surface2);
+      color: var(--text2); font-size: 16px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
+    .icon-btn:active { background: var(--surface2); }
+    .attempt-badge { font-size: 13px; color: var(--text2); background: var(--surface); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--surface2); }
 
-    /* Main */
-    .main {
-      width: 100%;
-      max-width: 480px;
-      flex: 1;
-      padding: 0 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
+    .main { width: 100%; max-width: 480px; flex: 1; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
 
-    /* Dots */
-    .dots-row {
-      display: flex;
-      gap: 6px;
-      justify-content: center;
-      flex-wrap: wrap;
-      padding: 4px 0;
-    }
-    .dot {
-      width: 11px; height: 11px;
-      border-radius: 50%;
-      background: var(--surface2);
-      transition: background 0.2s, transform 0.15s;
-    }
+    .dots-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; padding: 4px 0; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--surface2); transition: background 0.2s, transform 0.15s; }
     .dot.used { background: var(--accent2); transform: scale(1.1); }
     .dot.win { background: var(--strike); }
 
-    /* Input card */
-    .input-card {
-      background: var(--surface);
-      border-radius: var(--radius);
-      padding: 20px 16px 16px;
-      border: 1px solid var(--surface2);
-    }
-    .input-label {
-      font-size: 11px;
-      color: var(--text3);
-      text-align: center;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 14px;
-    }
-    .digit-row {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      margin-bottom: 14px;
-    }
+    .input-card { background: var(--surface); border-radius: var(--radius); padding: 20px 16px 16px; border: 1px solid var(--surface2); }
+    .input-label { font-size: 11px; color: var(--text3); text-align: center; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px; }
+    .digit-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 14px; }
     .digit-box {
-      width: 68px; height: 72px;
-      border-radius: var(--radius-sm);
-      background: var(--bg);
-      border: 1.5px solid var(--surface2);
-      color: var(--text);
-      font-size: 32px;
-      font-weight: 700;
-      text-align: center;
-      outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
-      caret-color: transparent;
+      width: 68px; height: 72px; border-radius: var(--radius-sm);
+      background: var(--bg); border: 1.5px solid var(--surface2);
+      color: var(--text); font-size: 32px; font-weight: 700; text-align: center;
+      outline: none; transition: border-color 0.15s, box-shadow 0.15s; caret-color: transparent;
     }
-    .digit-box:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(79,142,247,0.15);
-    }
+    .digit-box:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,142,247,0.15); }
     .digit-box.filled { border-color: var(--accent2); }
-    .err-msg {
-      font-size: 12px;
-      color: var(--danger);
-      text-align: center;
-      min-height: 16px;
-      margin-bottom: 10px;
-    }
+    .err-msg { font-size: 12px; color: var(--danger); text-align: center; min-height: 16px; margin-bottom: 10px; }
     .btn-submit {
-      width: 100%;
-      height: 52px;
-      border-radius: var(--radius-sm);
+      width: 100%; height: 52px; border-radius: var(--radius-sm);
       background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #fff;
-      font-size: 16px;
-      font-weight: 600;
-      border: none;
-      cursor: pointer;
-      letter-spacing: 0.02em;
-      transition: opacity 0.15s, transform 0.1s;
+      color: #fff; font-size: 16px; font-weight: 600;
+      border: none; cursor: pointer; letter-spacing: 0.02em; transition: opacity 0.15s, transform 0.1s;
     }
     .btn-submit:active { transform: scale(0.98); opacity: 0.9; }
     .btn-submit:disabled { opacity: 0.35; }
 
-    /* History */
-    .history-label {
-      font-size: 11px;
-      color: var(--text3);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      text-align: center;
-    }
+    .history-label { font-size: 11px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
     .history { display: flex; flex-direction: column; gap: 8px; }
     .h-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      background: var(--surface);
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--surface2);
-      animation: slideIn 0.25s ease;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: var(--surface); border-radius: var(--radius-sm);
+      border: 1px solid var(--surface2); animation: slideIn 0.25s ease;
     }
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(-8px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
     .h-row.latest { border-color: var(--accent); background: rgba(79,142,247,0.07); }
-    .h-num {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: 5px;
-      color: var(--text);
-    }
+    .h-num { font-size: 24px; font-weight: 700; letter-spacing: 5px; color: var(--text); }
     .h-badges { display: flex; gap: 5px; align-items: center; }
-    .badge {
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-    }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
     .b-strike { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
     .b-ball   { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
     .b-out    { background: rgba(107,114,128,0.15); color: #9ca3af; border: 1px solid rgba(107,114,128,0.25); }
     .b-win    { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
-    .h-turn {
-      font-size: 12px;
-      color: var(--text3);
-      min-width: 28px;
-      text-align: right;
-    }
+    .h-turn { font-size: 12px; color: var(--text3); min-width: 28px; text-align: right; }
 
-    /* Result overlay */
-    .result-card {
-      background: var(--surface);
-      border-radius: var(--radius);
-      padding: 28px 20px 24px;
-      text-align: center;
-      border: 1px solid var(--surface2);
-    }
+    .result-card { background: var(--surface); border-radius: var(--radius); padding: 28px 20px 24px; text-align: center; border: 1px solid var(--surface2); }
     .result-card.win-card { border-color: var(--strike); background: rgba(16,185,129,0.05); }
     .result-card.fail-card { border-color: var(--danger); background: rgba(239,68,68,0.05); }
     .result-icon { font-size: 48px; margin-bottom: 12px; }
-    .result-title {
-      font-size: 22px; font-weight: 700;
-      margin-bottom: 6px;
-    }
+    .result-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
     .result-title.win { color: var(--strike); }
     .result-title.fail { color: var(--danger); }
-    .result-desc { font-size: 14px; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+    .result-desc { font-size: 14px; color: var(--text2); margin-bottom: 16px; line-height: 1.6; }
     .result-desc strong { color: var(--text); font-weight: 700; }
+
+    .save-box { margin-bottom: 16px; }
+    .nick-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .nick-input {
+      flex: 1; height: 44px; border-radius: var(--radius-sm);
+      background: var(--bg); border: 1.5px solid var(--surface2);
+      color: var(--text); font-size: 14px; padding: 0 14px; outline: none;
+    }
+    .nick-input:focus { border-color: var(--accent); }
+    .btn-save {
+      height: 44px; padding: 0 18px; border-radius: var(--radius-sm);
+      background: var(--gold); color: #2a1c00;
+      font-size: 14px; font-weight: 700; border: none; cursor: pointer; white-space: nowrap;
+    }
+    .btn-save:disabled { opacity: 0.4; }
+    .save-status { font-size: 12px; color: var(--strike); min-height: 14px; }
+
     .btn-row { display: flex; gap: 10px; }
     .btn-end {
-      flex: 1; height: 48px;
-      border-radius: var(--radius-sm);
-      font-size: 15px; font-weight: 600;
-      border: 1.5px solid var(--surface2);
-      background: transparent;
-      color: var(--text2);
-      cursor: pointer;
-      transition: background 0.15s;
+      flex: 1; height: 48px; border-radius: var(--radius-sm);
+      font-size: 15px; font-weight: 600; border: 1.5px solid var(--surface2);
+      background: transparent; color: var(--text2); cursor: pointer; transition: background 0.15s;
     }
     .btn-end:active { background: var(--surface2); }
     .btn-restart {
-      flex: 1; height: 48px;
-      border-radius: var(--radius-sm);
-      font-size: 15px; font-weight: 600;
-      border: none;
+      flex: 1; height: 48px; border-radius: var(--radius-sm);
+      font-size: 15px; font-weight: 600; border: none;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #fff;
-      cursor: pointer;
-      transition: opacity 0.15s, transform 0.1s;
+      color: #fff; cursor: pointer; transition: opacity 0.15s, transform 0.1s;
     }
     .btn-restart:active { transform: scale(0.98); opacity: 0.9; }
 
-    /* End screen */
-    .end-screen {
-      flex: 1; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      gap: 16px; text-align: center; padding: 40px 20px;
-    }
+    .end-screen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 40px 20px; }
     .end-screen p { color: var(--text2); font-size: 15px; }
     .btn-new {
-      height: 52px; padding: 0 36px;
-      border-radius: var(--radius-sm);
-      font-size: 16px; font-weight: 600;
-      border: none;
+      height: 52px; padding: 0 36px; border-radius: var(--radius-sm);
+      font-size: 16px; font-weight: 600; border: none;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       color: #fff; cursor: pointer;
     }
 
-    /* Keyboard padding */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: flex; align-items: flex-end; justify-content: center;
+      z-index: 100; animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-sheet {
+      width: 100%; max-width: 480px; max-height: 82vh;
+      background: var(--surface); border-radius: 20px 20px 0 0;
+      padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+      display: flex; flex-direction: column;
+      animation: slideUp 0.25s ease; border-top: 1px solid var(--surface2);
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-title { font-size: 17px; font-weight: 700; }
+    .modal-close {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--surface2); border: none; color: var(--text2);
+      font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .modal-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; height: 38px; border-radius: var(--radius-sm);
+      background: var(--bg); border: 1px solid var(--surface2);
+      color: var(--text2); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .modal-body { overflow-y: auto; flex: 1; min-height: 200px; }
+    .lb-row { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-bottom: 1px solid var(--surface2); }
+    .lb-rank { width: 28px; font-size: 14px; font-weight: 700; color: var(--text3); text-align: center; }
+    .lb-rank.top1 { color: var(--gold); font-size: 17px; }
+    .lb-rank.top2 { color: #c0c0c0; font-size: 16px; }
+    .lb-rank.top3 { color: #d08a4f; font-size: 15px; }
+    .lb-name { flex: 1; font-size: 14px; font-weight: 600; }
+    .lb-attempts { font-size: 13px; color: var(--strike); font-weight: 700; }
+    .lb-date { font-size: 11px; color: var(--text3); margin-left: 6px; }
+    .empty-state { text-align: center; padding: 40px 16px; color: var(--text3); font-size: 13px; }
+    .hist-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 8px; border-bottom: 1px solid var(--surface2); font-size: 13px; }
+    .hist-num { font-weight: 700; letter-spacing: 2px; }
+    .hist-meta { color: var(--text3); font-size: 12px; }
+    .loading-spin { text-align: center; padding: 30px; color: var(--text3); font-size: 13px; }
+
     .kb-pad { height: 16px; }
   </style>
 </head>
@@ -273,7 +208,11 @@
 
 <div class="header">
   <div class="header-title"><span>⚾</span> 숫자 야구</div>
-  <div class="attempt-badge" id="attempt-badge">0 / 10</div>
+  <div class="header-actions">
+    <button class="icon-btn" id="btn-history" title="내 기록">📋</button>
+    <button class="icon-btn" id="btn-leaderboard" title="랭킹보드">🏆</button>
+    <div class="attempt-badge" id="attempt-badge">0 / 10</div>
+  </div>
 </div>
 
 <div class="main" id="main">
@@ -297,7 +236,48 @@
 </div>
 
 <script>
-let secret = [], attempts = 0, gameOver = false;
+/* ====================== Firebase 설정 ======================
+   아래 firebaseConfig 값을 본인의 Firebase 프로젝트 값으로 교체하세요.
+   Firebase Console > 프로젝트 설정 > 일반 > 내 앱 > SDK 설정 및 구성 에서 확인 가능합니다.
+================================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyD_CW2XBmvRdSiLaTeWuBO4oO48WkkfxKs",
+  authDomain: "jcp-4006.firebaseapp.com",
+  databaseURL: "https://jcp-4006-default-rtdb.firebaseio.com",
+  projectId: "jcp-4006",
+  storageBucket: "jcp-4006.firebasestorage.app",
+  messagingSenderId: "517623762382",
+  appId: "1:517623762382:web:254774c9eb6aeead7f6f9f"
+};
+
+let db = null;
+let firebaseReady = false;
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+  firebaseReady = true;
+} catch(e) {
+  console.warn('Firebase 초기화 실패. 설정값을 확인하세요.', e);
+  firebaseReady = false;
+}
+
+const NICK_KEY = 'baseball_nick';
+const HIST_KEY = 'baseball_my_history';
+
+function getNick() { return localStorage.getItem(NICK_KEY) || ''; }
+function setNick(n) { localStorage.setItem(NICK_KEY, n); }
+
+function getLocalHistory() {
+  try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); }
+  catch(e) { return []; }
+}
+function addLocalHistory(entry) {
+  const arr = getLocalHistory();
+  arr.unshift(entry);
+  localStorage.setItem(HIST_KEY, JSON.stringify(arr.slice(0, 100)));
+}
+
+let secret = [], attempts = 0, gameOver = false, gameWon = false, saved = false;
 const MAX = 10;
 
 function generate() {
@@ -323,7 +303,7 @@ function renderDots() {
   el.innerHTML = '';
   for(let i = 0; i < MAX; i++) {
     const d = document.createElement('div');
-    d.className = 'dot' + (i < attempts ? (gameOver && attempts <= MAX ? ' win' : ' used') : '');
+    d.className = 'dot' + (i < attempts ? (gameOver && attempts <= MAX && gameWon ? ' win' : ' used') : '');
     el.appendChild(d);
   }
   document.getElementById('attempt-badge').textContent = attempts + ' / ' + MAX;
@@ -392,11 +372,21 @@ function addRow(nums, res, n) {
 
 function showResult(win) {
   gameOver = true;
+  gameWon = win;
+  saved = false;
   document.getElementById('input-card').style.display = 'none';
   const wrap = document.getElementById('history');
 
+  addLocalHistory({
+    secret: secret.join(''),
+    attempts: attempts,
+    win: win,
+    date: new Date().toISOString()
+  });
+
   const card = document.createElement('div');
   card.className = 'result-card ' + (win ? 'win-card' : 'fail-card');
+  card.id = 'result-card';
   card.innerHTML = `
     <div class="result-icon">${win ? '🎉' : '😅'}</div>
     <div class="result-title ${win ? 'win' : 'fail'}">${win ? '정확합니다!' : '아쉽습니다!'}</div>
@@ -406,6 +396,14 @@ function showResult(win) {
         : `정답은 <strong>${secret.join('')}</strong> 이었습니다`
       }
     </div>
+    ${win ? `
+    <div class="save-box" id="save-box">
+      <div class="nick-row">
+        <input class="nick-input" id="nick-input" placeholder="랭킹에 표시할 닉네임" maxlength="12" value="${getNick()}">
+        <button class="btn-save" id="btn-save">랭킹 등록</button>
+      </div>
+      <div class="save-status" id="save-status"></div>
+    </div>` : ''}
     <div class="btn-row">
       <button class="btn-end" onclick="endGame()">게임 종료</button>
       <button class="btn-restart" onclick="restartGame()">다시 하기</button>
@@ -414,6 +412,53 @@ function showResult(win) {
   const main = document.getElementById('main');
   main.insertBefore(card, wrap);
   renderDots();
+
+  if(win) {
+    document.getElementById('btn-save').addEventListener('click', submitScore);
+  }
+}
+
+function submitScore() {
+  const nickInput = document.getElementById('nick-input');
+  const nick = nickInput.value.trim();
+  const statusEl = document.getElementById('save-status');
+  const btn = document.getElementById('btn-save');
+
+  if(!nick) {
+    statusEl.style.color = 'var(--danger)';
+    statusEl.textContent = '닉네임을 입력해 주세요';
+    return;
+  }
+  if(saved) return;
+
+  if(!firebaseReady || !db) {
+    statusEl.style.color = 'var(--danger)';
+    statusEl.textContent = 'Firebase 설정이 필요합니다 (firebaseConfig 확인)';
+    return;
+  }
+
+  btn.disabled = true;
+  setNick(nick);
+
+  const entry = {
+    nick: nick,
+    attempts: attempts,
+    date: new Date().toISOString(),
+    ts: Date.now()
+  };
+
+  db.ref('leaderboard').push(entry)
+    .then(() => {
+      saved = true;
+      statusEl.style.color = 'var(--strike)';
+      statusEl.textContent = '랭킹보드에 등록되었습니다!';
+      btn.textContent = '등록완료';
+    })
+    .catch(err => {
+      btn.disabled = false;
+      statusEl.style.color = 'var(--danger)';
+      statusEl.textContent = '등록 실패: ' + err.message;
+    });
 }
 
 function endGame() {
@@ -429,6 +474,8 @@ function restartGame() {
   secret = generate();
   attempts = 0;
   gameOver = false;
+  gameWon = false;
+  saved = false;
   const main = document.getElementById('main');
   main.innerHTML = `
     <div class="dots-row" id="dots"></div>
@@ -494,12 +541,123 @@ function bindEvents() {
   });
 }
 
+function openModal(initialTab) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">기록</div>
+        <button class="modal-close" id="modal-close">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn" id="tab-leaderboard">🏆 랭킹보드</button>
+        <button class="tab-btn" id="tab-history">📋 내 기록</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  overlay.addEventListener('click', e => { if(e.target === overlay) closeModal(); });
+  document.getElementById('tab-leaderboard').addEventListener('click', () => switchTab('leaderboard'));
+  document.getElementById('tab-history').addEventListener('click', () => switchTab('history'));
+
+  switchTab(initialTab);
+}
+
+function closeModal() {
+  const overlay = document.getElementById('modal-overlay');
+  if(overlay) overlay.remove();
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-leaderboard').classList.toggle('active', tab === 'leaderboard');
+  document.getElementById('tab-history').classList.toggle('active', tab === 'history');
+  if(tab === 'leaderboard') renderLeaderboard();
+  else renderMyHistory();
+}
+
+function renderLeaderboard() {
+  const body = document.getElementById('modal-body');
+  body.innerHTML = '<div class="loading-spin">불러오는 중...</div>';
+
+  if(!firebaseReady || !db) {
+    body.innerHTML = '<div class="empty-state">Firebase 설정이 필요합니다.<br>firebaseConfig 값을 확인해 주세요.</div>';
+    return;
+  }
+
+  db.ref('leaderboard').orderByChild('attempts').limitToFirst(50).once('value')
+    .then(snapshot => {
+      const data = snapshot.val();
+      if(!data) {
+        body.innerHTML = '<div class="empty-state">아직 등록된 기록이 없습니다.<br>첫 번째 랭커가 되어보세요!</div>';
+        return;
+      }
+      const list = Object.values(data).sort((a,b) => {
+        if(a.attempts !== b.attempts) return a.attempts - b.attempts;
+        return (a.ts||0) - (b.ts||0);
+      }).slice(0, 30);
+
+      body.innerHTML = '';
+      list.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'lb-row';
+        const rankClass = idx === 0 ? 'top1' : idx === 1 ? 'top2' : idx === 2 ? 'top3' : '';
+        const rankLabel = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx+1);
+        const dateStr = item.date ? new Date(item.date).toLocaleDateString('ko-KR', {month:'numeric', day:'numeric'}) : '';
+        row.innerHTML = `
+          <div class="lb-rank ${rankClass}">${rankLabel}</div>
+          <div class="lb-name">${escapeHtml(item.nick || '익명')}</div>
+          <div class="lb-attempts">${item.attempts}회</div>
+          <div class="lb-date">${dateStr}</div>`;
+        body.appendChild(row);
+      });
+    })
+    .catch(err => {
+      body.innerHTML = `<div class="empty-state">불러오기 실패<br>${escapeHtml(err.message)}</div>`;
+    });
+}
+
+function renderMyHistory() {
+  const body = document.getElementById('modal-body');
+  const hist = getLocalHistory();
+  if(hist.length === 0) {
+    body.innerHTML = '<div class="empty-state">아직 플레이 기록이 없습니다.</div>';
+    return;
+  }
+  body.innerHTML = '';
+  hist.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'hist-row';
+    const dateStr = new Date(item.date).toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'});
+    const resultBadge = item.win
+      ? `<span style="color:var(--strike); font-weight:700;">성공 · ${item.attempts}회</span>`
+      : `<span style="color:var(--danger); font-weight:700;">실패</span>`;
+    row.innerHTML = `
+      <div class="hist-num">${item.secret}</div>
+      <div>${resultBadge}</div>
+      <div class="hist-meta">${dateStr}</div>`;
+    body.appendChild(row);
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+document.getElementById('btn-leaderboard').addEventListener('click', () => openModal('leaderboard'));
+document.getElementById('btn-history').addEventListener('click', () => openModal('history'));
+
 secret = generate();
 renderDots();
 bindEvents();
 
 if('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js');
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
 }
 </script>
 </body>

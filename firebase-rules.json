@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "leaderboard": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["attempts"],
+      "$entry_id": {
+        ".validate": "newData.hasChildren(['nick', 'attempts', 'date', 'ts'])",
+        "nick": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12"
+        },
+        "attempts": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10"
+        },
+        "date": {
+          ".validate": "newData.isString()"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        }
+      }
+    }
+  }
+}
